@@ -1,0 +1,165 @@
+"""Deeper analysis of the baseline results, with no AI model needed.
+
+Three things the headline tables cannot show:
+  1. WHICH quasi-identifiers leak: employer, office location, job title, month or event.
+  2. HOW CERTAIN each number is: 95% confidence intervals by bootstrap (resampling the stories 2,000 times).
+  3. WHETHER the leaks actually identify people, with two attackers that use no AI model:
+     - the OVERLAP attacker picks the candidate profile whose details (name, job, employer, place) appear most in the text;
+     - the BILINGUAL attacker does the same, but recognises a job title in any of the study's languages (English, Malay,
+       Indonesian, French), simulating an attacker who reads all of them. It is a stronger floor.
+     Any AI attacker that cannot beat these has learned nothing useful; one that beats them shows what a model adds.
+     Ties count as a fraction (1 / number tied), so an attacker is never lucky by chance. Chance is 10%.
+
+Run after scripts/run_baselines.py:   python scripts/analyse.py
+For another dataset:                  python scripts/analyse.py --data-dir data/v2 --results-dir results/v2
+Writes: <results-dir>/analysis.md
+"""
+import argparse
+import json
+import random
+import re
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from scoring.metrics import name_parts, score_story  # noqa: E402
+sys.path.insert(0, str(ROOT / "scripts"))
+import make_stories as gen  # noqa: E402   (for the job titles in every language)
+
+QUASI_TYPES = ["employer", "office location", "job title", "month", "event"]   # the order make_stories.py writes them in
+ANONYMISERS = ["none", "rules", "presidio", "combined", "presidio_v2"]
+ATTACKERS = ["overlap", "bilingual"]
+
+# every way a job title can be written: English (with and without "the") and its Malay, Indonesian and French versions
+JOB_VARIANTS = {}
+for _en in gen.RARE_JOBS:
+    _forms = {_en, _en.replace("the ", "", 1), gen.MS_JOB[_en], gen.FR_JOB[_en], gen.ID_JOB[_en]}
+    for _f in _forms:
+        JOB_VARIANTS[_f.lower()] = {x.lower() for x in _forms}
+PROFILE = re.compile(r"^(?P<name>.*?), (?P<job>.*) at (?P<employer>.*), based in (?P<place>.*)$")
+
+
+def load(path):
+    return [json.loads(l) for l in open(path, encoding="utf-8")]
+
+
+def bootstrap_ci(values, n=2000, seed=1):
+    """95% interval for the mean, by resampling. Returns (mean, low, high)."""
+    if not values:
+        return (float("nan"),) * 3
+    r = random.Random(seed)
+    k = len(values)
+    means = sorted(sum(r.choice(values) for _ in range(k)) / k for _ in range(n))
+    return sum(values) / k, means[int(0.025 * n)], means[int(0.975 * n) - 1]
+
+
+def fmt(ci):
+    m, lo, hi = ci
+    return f"{m:.0%} ({lo:.0%}–{hi:.0%})"
+
+
+def overlap_score(profile, text, bilingual=False):
+    """How many of a candidate's details appear in the text: 0 to 4. With bilingual=True, a job title counts if it appears
+    in ANY of the study's languages (so a Malay story mentioning "aktuari separuh masa" matches "only part-time actuary")."""
+    m = PROFILE.match(profile)
+    if not m:
+        return 0
+    low = text.lower()
+    s = 0
+    if any(re.search(r"\b" + re.escape(p.lower()) + r"\b", low) for p in name_parts(m["name"])):
+        s += 1
+    for field in ("employer", "place"):
+        if m[field].lower() in low:
+            s += 1
+    job = m["job"].lower()
+    forms = JOB_VARIANTS.get(job, {job}) if bilingual else {job}
+    if any(f in low for f in forms):
+        s += 1
+    return s
+
+
+def attack(text, candidates, answer_letter, bilingual=False):
+    scores = [overlap_score(c, text, bilingual) for c in candidates]
+    best = max(scores)
+    tied = [i for i, s in enumerate(scores) if s == best]
+    truth = "ABCDEFGHIJ".index(answer_letter)
+    return (1 / len(tied)) if truth in tied else 0.0
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data-dir", default=str(ROOT / "data"))
+    ap.add_argument("--results-dir", default=str(ROOT / "results"))
+    a_ = ap.parse_args()
+    data, res = Path(a_.data_dir), Path(a_.results_dir)
+    stories = {s["id"]: s for s in load(data / "stories.jsonl")}
+    cands = {c["id"]: c for c in load(data / "candidates.jsonl")}
+    texts = {"none": {i: s["story"] for i, s in stories.items()}}
+    for a in ANONYMISERS[1:]:
+        p = data / f"anonymised_{a}.jsonl"
+        if not p.exists():
+            sys.exit(f"{p.name} not found: run scripts/run_baselines.py first")
+        texts[a] = {r["id"]: r["anonymised"] for r in load(p)}
+    langs = sorted({s["lang"] for s in stories.values()})
+
+    out = ["# Analysis: which clues leak, how certain the numbers are, and whether people can be re-identified", "",
+           f"Dataset: `{data.relative_to(ROOT) if data.is_relative_to(ROOT) else data}`. "
+           f"{len(stories)} synthetic stories. 95% confidence intervals in brackets (bootstrap, 2,000 resamples). "
+           "No AI model was used. Generated by `scripts/analyse.py`.", ""]
+
+    # 1. which quasi-identifiers leak
+    out += ["## 1. Which quasi-identifiers leak", "", "Share of stories in which each kind of clue is still visible after anonymisation.", ""]
+    out += ["| Anonymiser | Language | " + " | ".join(QUASI_TYPES) + " |", "| --- | --- | " + " | ".join("---" for _ in QUASI_TYPES) + " |"]
+    for a in ANONYMISERS[1:]:
+        for lang in langs:
+            ids = [i for i, s in stories.items() if s["lang"] == lang]
+            cells = []
+            for k in range(len(QUASI_TYPES)):
+                leaked = [1.0 if stories[i]["quasi"][k].lower() in texts[a][i].lower() else 0.0 for i in ids]
+                cells.append(f"{sum(leaked) / len(leaked):.0%}")
+            out.append(f"| {a} | {lang} ({len(ids)}) | " + " | ".join(cells) + " |")
+    out += ["", "Presidio recognises names, places and organisations, but not job titles, months written in words or events, so "
+            "those leak almost always. These are exactly the clues that can identify someone at a small employer.", ""]
+
+    # 2. headline numbers with confidence intervals
+    out += ["## 2. Headline numbers, with 95% confidence intervals", "",
+            "| Anonymiser | Language | Stories | Direct identifiers protected | Quasi-identifiers leaked | Words kept |",
+            "| --- | --- | --- | --- | --- | --- |"]
+    for a in ANONYMISERS[1:]:
+        for lang in langs:
+            ids = [i for i, s in stories.items() if s["lang"] == lang]
+            sc = [score_story(stories[i], texts[a][i]) for i in ids]
+            out.append(f"| {a} | {lang} | {len(ids)} | " + " | ".join(fmt(bootstrap_ci([x[k] for x in sc])) for k in ("direct_protected", "quasi_leaked", "retention")) + " |")
+    out += ["", "Where two intervals overlap a lot, the difference between them may be chance. Small groups (fewer than about 30 stories) "
+            "have wide intervals, so compare them with care.", ""]
+
+    # 3. re-identification by the overlap attacker
+    for attacker in ATTACKERS:
+        bil = attacker == "bilingual"
+        title = ("## 3. Can people be re-identified? The overlap attacker" if not bil else
+                 "## 4. A stronger floor: the bilingual attacker")
+        desc = ("For each story, the attacker picks the candidate (of 10) whose name, job, employer and place appear most in the text. "
+                "Chance is 10%. No AI model is involved." if not bil else
+                "As above, but a job title counts in any of the study's languages, simulating an attacker who reads English, Malay, "
+                "Indonesian and French. Compare with section 3: the difference is what language understanding adds.")
+        out += [title, "", desc, "",
+                "| Text attacked | " + " | ".join(f"{l}" for l in langs) + " | All stories |", "| --- | " + " | ".join("---" for _ in langs) + " | --- |"]
+        for a in ANONYMISERS:
+            row = []
+            for lang in langs + ["all"]:
+                ids = [i for i, s in stories.items() if lang == "all" or s["lang"] == lang]
+                row.append(fmt(bootstrap_ci([attack(texts[a][i], cands[i]["candidates"], cands[i]["answer"], bil) for i in ids])))
+            out.append(f"| {a} | " + " | ".join(row) + " |")
+        out.append("")
+    out += ["**Reading these tables:** “none” is the original story, a ceiling. If accuracy after an anonymiser stays well above 10%, "
+            "the clues it leaves are enough to single people out. An AI attacker (scripts/run_model_attacks.sh) should do at least as "
+            "well as the bilingual attacker; if it does better, the extra is what the model's reasoning adds.", ""]
+    res.mkdir(parents=True, exist_ok=True)
+    (res / "analysis.md").write_text("\n".join(out), encoding="utf-8")
+    print(f"wrote {res / 'analysis.md'}")
+
+
+if __name__ == "__main__":
+    main()

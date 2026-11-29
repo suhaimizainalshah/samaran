@@ -32,14 +32,21 @@ rewrites the story; run through Inspect) · `none` (the original story, as a cei
 
 ## Baseline results so far
 Presidio protects 98% of direct identifiers overall (100% in English, 100% in French, 89% in Malay), but 37% of
-quasi-identifiers still leak — and French leaks more than English (60% against 32%), because the French named-entity model is
-less reliable at organisations and places. Rules alone catch 75% of direct identifiers and leak every quasi-identifier.
+quasi-identifiers still leak — and French leaks more than English (60% against 32%). The clue-by-clue breakdown in
+[results/analysis.md](results/analysis.md) shows why: the French model removes employers and places, but it has no date
+category, so months leak in every French story, and job titles and events leak too. Rules alone catch 75% of direct identifiers and leak every quasi-identifier.
 Full tables: [results/baselines.md](results/baselines.md). French detail, including a recogniser bug found and fixed while
 building it: [results/french-baselines.md](results/french-baselines.md).
 Note: the quasi-leak rate depends on the Presidio/spaCy version — an earlier re-run with current versions gave 33% rather than
 46% on the pre-French dataset, and the held-back seed 11 gave 29%. The direct-protection numbers are stable across versions
 and seeds; see [results/replication-seed11.md](results/replication-seed11.md) for the full check. That replication was run
 before French was added; re-run it on the current dataset before quoting seed 11 numbers.
+
+**Latest findings (29 November 2026), in plain language:** [results/findings-2026-11-29.md](results/findings-2026-11-29.md).
+In short: after Presidio, a simple attacker with no AI still picks the right person from 10 in about 31% of stories (three
+times chance), on all three datasets; job titles and events are what give people away; and in Malay and Indonesian,
+Presidio keeps only 45–63% of the story, so it protects by destroying the text. An improved Presidio (`presidio_v2`) fixes
+French dates. The AI attacker is ready to run but not yet run (`scripts/run_model_attacks.sh`).
 
 ## Run it
 In a GitHub Codespace or on your own computer (Python 3.10 or later):
@@ -51,6 +58,19 @@ python -m spacy download fr_core_news_sm     # for the French stories (see resul
 
 python scripts/make_stories.py --n 200 --seed 7     # synthetic stories → data/
 python scripts/run_baselines.py                      # rules and Presidio, no AI model → results/baselines.md
+python scripts/analyse.py                            # which clues leak, 95% intervals, two attackers → results/analysis.md
+
+# the held-back replication, and dataset version 2 (adds Indonesian stories); each in its own folder
+python scripts/make_stories.py --n 200 --seed 11 --out-dir data/seed11
+python scripts/run_baselines.py --data-dir data/seed11 --results-dir results/seed11 && python scripts/analyse.py --data-dir data/seed11 --results-dir results/seed11
+python scripts/make_stories.py --n 200 --seed 7 --dataset-version 2 --out-dir data/v2
+python scripts/run_baselines.py --data-dir data/v2 --results-dir results/v2 && python scripts/analyse.py --data-dir data/v2 --results-dir results/v2
+
+# the AI attacker (needs Ollama and a model; see results/model-attacks.md)
+bash scripts/run_model_attacks.sh ollama/llama3.2 data 20
+
+# the phrase list for native-speaker review
+python scripts/review_checklist.py                   # → REVIEW-CHECKLIST.md
 python -m pytest -q tests                            # fast checks
 ```
 
@@ -114,6 +134,11 @@ laptop, Kaggle notebooks (weekly GPU allowance), or GitHub Models’ free tier f
 | `anonymisers/rules.py`, `anonymisers/presidio_baseline.py`, `anonymisers/presidio_french.py` | The anonymisers that need no model (the French one uses `fr_core_news_sm`) |
 | `scoring/metrics.py` | The scoring definitions, shared by every script and task |
 | `scripts/run_baselines.py` | Runs and scores the baselines (picks the Presidio per story language) |
+| `scripts/analyse.py` | Which kinds of clue leak, 95% confidence intervals, and two attackers with no AI (overlap and bilingual) |
+| `anonymisers/presidio_v2.py` | Presidio plus French dates, Malay and Indonesian months, and the French social security number |
+| `scripts/run_model_attacks.sh`, `scripts/summarise_model_attacks.py` | Run the AI attacker against every anonymiser, and summarise it |
+| `scripts/review_checklist.py`, `REVIEW-CHECKLIST.md` | Every Malay, Indonesian and French phrase, for native review |
+| `results/findings-2026-11-29.md` | The latest findings in plain language |
 | `results/french-baselines.md` | The French results and what they say about Presidio for French |
 | `tasks/leakage.py`, `tasks/reid.py` | The Inspect tasks |
 | `scripts/build_reid.py`, `scripts/export_model_outputs.py` | Prepare data for the re-identification task |
