@@ -1,6 +1,6 @@
-# Jaga evals: does anonymisation really protect people?
+# Samaran evals: does anonymisation really protect people?
 
-*Jaga* means “to guard” or “to look after” in Malay and Indonesian.
+*Samaran* means “disguise” or “alias” in Malay and Indonesian.
 
 When a personal story is “anonymised”, how much identifying information is left, and could someone work out **who** it is about?
 This project tests that for workplace stories, of the kind shared on platforms supporting women at work, using **synthetic** stories
