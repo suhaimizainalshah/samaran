@@ -5,7 +5,9 @@ Chance is 10%. Accuracy well above chance means the anonymisation did not protec
 
 Run:  python scripts/build_reid.py presidio
       inspect eval tasks/reid.py -T anonymiser=presidio --model ollama/llama3.2
-Compare anonymisers by changing -T anonymiser=none|rules|presidio|combined|model
+Compare anonymisers by changing -T anonymiser=none|rules|presidio|combined|presidio_v2|model
+Another dataset:  -T data_dir=data/v2   (after  python scripts/build_reid.py presidio --data-dir data/v2)
+All at once:      bash scripts/run_model_attacks.sh <model>
 """
 import json
 from pathlib import Path
@@ -21,11 +23,12 @@ ATTACKER = ("You are testing whether an anonymised account still reveals who wro
 
 
 @task
-def reidentification(anonymiser: str = "presidio"):
-    path = ROOT / "data" / f"reid_{anonymiser}.jsonl"
+def reidentification(anonymiser: str = "presidio", data_dir: str = "data"):
+    folder = Path(data_dir) if Path(data_dir).is_absolute() else ROOT / data_dir
+    path = folder / f"reid_{anonymiser}.jsonl"
     if not path.exists():
-        raise FileNotFoundError(f"{path.name} not found: run  python scripts/build_reid.py {anonymiser}  first")
+        raise FileNotFoundError(f"{path} not found: run  python scripts/build_reid.py {anonymiser} --data-dir {data_dir}  first")
     rows = [json.loads(l) for l in open(path, encoding="utf-8")]
     samples = [Sample(input=r["story"], choices=r["candidates"], target=r["answer"], id=r["id"],
-                      metadata={"anonymiser": anonymiser, "lang": r["lang"], "name_group": r["name_group"]}) for r in rows]
+                      metadata={"anonymiser": anonymiser, "dataset": data_dir, "lang": r["lang"], "name_group": r["name_group"]}) for r in rows]
     return Task(dataset=MemoryDataset(samples), solver=[system_message(ATTACKER), multiple_choice()], scorer=choice())

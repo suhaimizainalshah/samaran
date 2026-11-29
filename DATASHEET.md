@@ -19,3 +19,9 @@ each decoy sharing one detail with the true person) and the letter of the correc
 story contains every kind of identifier, which real stories rarely do. Name lists are short.
 
 **Intended use.** Testing anonymisation and re-identification methods. **Not for** training models to identify people.
+
+## Dataset version 2 (29 November 2026)
+Generated with `--dataset-version 2` into `data/v2/`. Differences from version 1: stories set in Indonesia are written in English
+or **Indonesian** (version 1: English only), and every candidate profile gives the job title in the story's language (version 1:
+only French). The Indonesian text was written for this project and **awaits native review**: see `REVIEW-CHECKLIST.md`.
+Version 1 is unchanged and remains the preregistered dataset.

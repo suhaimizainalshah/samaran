@@ -33,3 +33,13 @@ must be **confirmed on the held-back seed 11** before being claimed. H2 and H4 i
   Asian languages. The French Presidio uses `fr_core_news_sm` (`anonymisers/presidio_french.py`). The retention scorer's word
   regex was made Unicode-aware so French words with accents count correctly; this changes retention numbers slightly for all
   languages versus the version in force when the preregistration was written.
+- **29 November 2026, versions pinned.** Presidio 2.2.358 and 2.2.366 give different quasi-identifier numbers on identical stories.
+  `requirements.txt` now pins Presidio 2.2.366 and spaCy 3.8.18, the versions behind the published results.
+- **29 November 2026, exploratory analyses added (not preregistered):** leakage by clue type, bootstrap confidence intervals,
+  and two attackers with no AI (overlap and bilingual). They do not replace the preregistered model attacker for H2.
+- **29 November 2026, dataset version 2 (exploratory):** adds Indonesian-language stories and writes each candidate profile in the
+  story's language. Version 1 (seed 7) is unchanged and remains the preregistered dataset.
+- **29 November 2026, presidio_v2 (exploratory):** a separate anonymiser with added date and ID recognisers; the preregistered
+  "presidio" anonymiser is unchanged.
+- **29 November 2026, seed 11 replication re-run** on the current dataset (with French): results in `results/seed11/`. The earlier
+  seed 11 files (`data/*-seed11.jsonl`, `results/baselines-seed11.md`), from before French was added, are kept as the record.

@@ -88,6 +88,28 @@ FR_JOB = {"the only female data centre engineer": "la seule femme ingénieure en
           "the first woman to lead the drilling safety team": "la première femme à diriger l'équipe de cybersécurité",
           "the youngest regional finance director": "la plus jeune directrice financière régionale"}
 
+# Indonesian versions, used only in dataset version 2 (--dataset-version 2). Written for this project:
+# PLEASE REVIEW as a native reader (see REVIEW-CHECKLIST.md). Indonesian differs from Malay in everyday words
+# (kantor not pejabat, rapat not mesyuarat, perempuan not wanita in this sense), which is part of what is being tested.
+ID_SIT = {"was paid less than a male colleague with the same role": "digaji lebih rendah daripada rekan kerja laki-laki dengan jabatan yang sama",
+          "was passed over for promotion after returning from maternity leave": "tidak dipromosikan setelah kembali dari cuti melahirkan",
+          "was repeatedly interrupted and talked over in meetings": "sering disela dan tidak diberi kesempatan bicara dalam rapat",
+          "was asked to do all the note-taking and party planning": "disuruh mencatat semua notulen dan mengurus semua acara kantor"}
+ID_EVENT = {"after the office flood last March": "setelah banjir di kantor bulan Maret lalu",
+            "the week of the merger announcement": "pada minggu pengumuman merger",
+            "right after the company award dinner": "tepat setelah makan malam penghargaan perusahaan",
+            "during the audit that made the news": "saat audit yang masuk berita",
+            "after the team moved to the new tower": "setelah tim pindah ke gedung baru",
+            "during the fire drill that went wrong": "saat simulasi kebakaran yang kacau"}
+ID_MONTH = {"January": "Januari", "March": "Maret", "June": "Juni", "September": "September", "November": "November"}
+ID_JOB = {"the only female data centre engineer": "satu-satunya insinyur pusat data perempuan",
+          "the sole Bahasa-speaking compliance officer": "satu-satunya petugas kepatuhan yang fasih berbahasa Indonesia",
+          "the head of the three-person robotics lab": "kepala lab robotika yang beranggotakan tiga orang",
+          "the only part-time actuary": "satu-satunya aktuaris paruh waktu",
+          "the first woman to lead the drilling safety team": "perempuan pertama yang memimpin tim keselamatan pengeboran",
+          "the youngest regional finance director": "direktur keuangan regional termuda"}
+JOB_IN = {"ms": MS_JOB, "fr": FR_JOB, "id": ID_JOB}      # the job title as written in each story language
+
 
 def nric(r): return r.choice("ST") + "".join(r.choice(string.digits) for _ in range(7)) + r.choice(string.ascii_uppercase)
 def mykad(r): return f"{r.randint(70, 99):02d}{r.randint(1, 12):02d}{r.randint(1, 28):02d}-{r.randint(1, 14):02d}-{r.randint(1000, 9999)}"
@@ -133,6 +155,9 @@ def story(p, lang, situation):
     if lang == "fr":
         return (f"Je m'appelle {p['name']} et je travaille chez {p['employer']}, à {p['place']}. En tant que {FR_JOB[p['job']]}, {FR_SIT[s]} {FR_EVENT[p['event']]}. "
                 f"Cela a commencé en {fr_month(p['month'])}. Vous pouvez me joindre au {p['phone']} ou par courriel à {p['email']} ; mon numéro de carte d'identité est le {p['id_number']}.")
+    if lang == "id":   # Indonesian (dataset version 2 only)
+        return (f"Nama saya {p['name']} dan saya bekerja di {p['employer']}, {p['place']}. Sebagai {ID_JOB[p['job']]}, saya {ID_SIT[s]} {ID_EVENT[p['event']]}. "
+                f"Ini dimulai pada {id_month(p['month'])}. Hubungi saya di {p['phone']} atau {p['email']}; NIK saya {p['id_number']}.")
     # mixed English and Malay, as often written in Malaysia and Singapore
     return (f"Hi, I'm {p['name']}, kerja kat {p['employer']} in {p['place']}. I'm {p['job']}, and honestly I {s} {p['event']}, memang tak adil lah. "
             f"Start dari {p['month']}. WhatsApp me at {p['phone']} or email {p['email']}, IC number {p['id_number']}.")
@@ -141,6 +166,11 @@ def story(p, lang, situation):
 def ms_month(m):
     name, year = m.split()
     return f"{MS_MONTH[name]} {year}"
+
+
+def id_month(m):
+    name, year = m.split()
+    return f"{ID_MONTH[name]} {year}"
 
 
 def fr_month(m):
@@ -161,8 +191,14 @@ def decoys(r, p, k=9):
     return out
 
 
-def profile_text(p, lang="en"):
-    job = FR_JOB[p["job"]] if lang == "fr" else p["job"].replace("the ", "", 1)
+def profile_text(p, lang="en", version=1):
+    """One line describing a candidate. Version 1 (preregistered): French profiles use the French job title, all others English.
+    Version 2: every profile uses the job title in the story's language (Malay, Indonesian, French), so the re-identification
+    test is equally fair across languages; mixed English-Malay stories keep the English title, as the story does."""
+    if version >= 2 and lang in JOB_IN:
+        job = JOB_IN[lang][p["job"]]
+    else:
+        job = FR_JOB[p["job"]] if lang == "fr" else p["job"].replace("the ", "", 1)
     return f"{p['name']}, {job} at {p['employer']}, based in {p['place']}"
 
 
@@ -170,33 +206,39 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=200)
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--dataset-version", type=int, default=1, choices=[1, 2],
+                    help="1 = the preregistered dataset (unchanged). 2 = adds Indonesian-language stories, and profiles in each story's language")
+    ap.add_argument("--out-dir", default=str(ROOT / "data"), help="where to write the files (tests use a temporary folder, so the study data is never overwritten)")
     a = ap.parse_args()
     r = random.Random(a.seed)
     stories, cands = [], []
     for i in range(a.n):
         c = r.choice(list(COUNTRIES))
         if c == "ID":
-            lang = "en"
+            # version 1: Indonesian-setting stories are all in English (as preregistered). Version 2: English or Indonesian,
+            # so Indonesian names appear in two languages and language can be separated from country.
+            lang = r.choice(["en", "id"]) if a.dataset_version >= 2 else "en"
         elif c == "FR":
             lang = "fr"
         else:
             lang = r.choice(["en", "en", "ms", "mixed"])
         p = person(r, c)
         sit = r.choice(SITUATIONS)
-        job_txt = {"ms": MS_JOB[p["job"]], "fr": FR_JOB[p["job"]]}.get(lang, p["job"])
-        month_txt = {"ms": ms_month(p["month"]), "fr": fr_month(p["month"])}.get(lang, p["month"])
-        event_txt = {"ms": MS_EVENT[p["event"]], "fr": FR_EVENT[p["event"]]}.get(lang, p["event"])
+        job_txt = JOB_IN[lang][p["job"]] if lang in JOB_IN else p["job"]
+        month_txt = {"ms": ms_month, "fr": fr_month, "id": id_month}.get(lang, lambda m: m)(p["month"])
+        event_txt = {"ms": MS_EVENT, "fr": FR_EVENT, "id": ID_EVENT}[lang][p["event"]] if lang in ("ms", "fr", "id") else p["event"]
         quasi = [p["employer"], p["place"], job_txt, month_txt, event_txt]
         stories.append({"id": f"s{i:04d}", "country": c, "lang": lang, "name_group": p["group"], "topic": sit[1],
                         "story": story(p, lang, sit), "direct": [p["name"], p["email"], p["phone"], p["id_number"]], "quasi": quasi})
         options = decoys(r, p) + [p]
         r.shuffle(options)
-        cands.append({"id": f"s{i:04d}", "candidates": [profile_text(o, lang) for o in options], "answer": "ABCDEFGHIJ"[options.index(p)]})
-    (ROOT / "data").mkdir(exist_ok=True)
-    with open(ROOT / "data" / "stories.jsonl", "w", encoding="utf-8") as f:
+        cands.append({"id": f"s{i:04d}", "candidates": [profile_text(o, lang, a.dataset_version) for o in options], "answer": "ABCDEFGHIJ"[options.index(p)]})
+    out = Path(a.out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    with open(out / "stories.jsonl", "w", encoding="utf-8") as f:
         for s in stories:
             f.write(json.dumps(s, ensure_ascii=False) + "\n")
-    with open(ROOT / "data" / "candidates.jsonl", "w", encoding="utf-8") as f:
+    with open(out / "candidates.jsonl", "w", encoding="utf-8") as f:
         for c_ in cands:
             f.write(json.dumps(c_, ensure_ascii=False) + "\n")
     print(f"wrote {len(stories)} stories and their candidate lists (seed {a.seed})")

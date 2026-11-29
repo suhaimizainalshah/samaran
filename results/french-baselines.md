@@ -56,3 +56,14 @@ three that can generalise a job title or an event rather than just removing a na
 - The French name list is short (8 given names, 6 surnames) and the employer list is short (8 fictional firms).
 - These numbers are from one seed (7). Confirm them on the held-back seed 11 before quoting them, as for the
   Southeast Asian results.
+
+## Correction (29 November 2026): where the French gap really comes from
+A clue-by-clue breakdown (`scripts/analyse.py`, [analysis.md](analysis.md)) shows that, with Presidio 2.2.366, French
+**employers and office locations are fully removed** (0% leaked), despite the inconsistent labels noted above: any label
+still redacts the text. The French gap comes from three clue types that leak in **every** French story:
+- **Months** (“novembre 2024”): the French spaCy model `fr_core_news_sm` has no date category (only persons, places,
+  organisations and miscellaneous), and Presidio’s date recogniser is written for English. In English, months are caught.
+- **Job titles** and **events**: no Presidio model recognises these, in any language.
+
+So the first fix for SHEworks in French is a **French date recogniser** (month names, “le 12 mars”, “l’an dernier”), which is
+quick to add as a pattern recogniser, followed by the model rewriter for job titles and events.

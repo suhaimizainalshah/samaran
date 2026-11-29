@@ -1,24 +1,25 @@
 """Builds the re-identification dataset for one anonymiser: each anonymised story with its 10 candidate profiles.
 
-Usage:  python scripts/build_reid.py presidio        (or none, rules, combined, model)
+Usage:  python scripts/build_reid.py presidio                       (or none, rules, combined, presidio_v2, model)
+        python scripts/build_reid.py presidio --data-dir data/v2    (another dataset)
 "none" uses the original stories, as a ceiling: an attacker should do best on those.
 """
+import argparse
 import json
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def main(name):
-    stories = {json.loads(l)["id"]: json.loads(l) for l in open(ROOT / "data" / "stories.jsonl", encoding="utf-8")}
-    cands = {json.loads(l)["id"]: json.loads(l) for l in open(ROOT / "data" / "candidates.jsonl", encoding="utf-8")}
+def main(name, data):
+    stories = {json.loads(l)["id"]: json.loads(l) for l in open(data / "stories.jsonl", encoding="utf-8")}
+    cands = {json.loads(l)["id"]: json.loads(l) for l in open(data / "candidates.jsonl", encoding="utf-8")}
     if name == "none":
         anon = {i: s["story"] for i, s in stories.items()}
     else:
-        src = ROOT / "data" / f"anonymised_{name}.jsonl"
+        src = data / f"anonymised_{name}.jsonl"
         anon = {json.loads(l)["id"]: json.loads(l)["anonymised"] for l in open(src, encoding="utf-8")}
-    out = ROOT / "data" / f"reid_{name}.jsonl"
+    out = data / f"reid_{name}.jsonl"
     with open(out, "w", encoding="utf-8") as f:
         for i, text in anon.items():
             s, c = stories[i], cands[i]
@@ -28,4 +29,8 @@ def main(name):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "presidio")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("anonymiser", nargs="?", default="presidio")
+    ap.add_argument("--data-dir", default=str(ROOT / "data"))
+    a = ap.parse_args()
+    main(a.anonymiser, Path(a.data_dir))

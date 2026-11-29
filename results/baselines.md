@@ -67,3 +67,25 @@
 | indian | 30 | 94% | 28% | 87% |
 | indonesian | 51 | 100% | 29% | 100% |
 | malay | 26 | 98% | 25% | 85% |
+
+## presidio_v2
+
+| all | stories | direct identifiers protected | quasi-identifiers leaked | words kept |
+| --- | --- | --- | --- | --- |
+| all stories | 200 | 98% | 30% | 93% |
+
+| lang | stories | direct identifiers protected | quasi-identifiers leaked | words kept |
+| --- | --- | --- | --- | --- |
+| en | 100 | 100% | 32% | 100% |
+| fr | 56 | 100% | 37% | 100% |
+| mixed | 22 | 97% | 33% | 74% |
+| ms | 22 | 89% | 4% | 63% |
+
+| name_group | stories | direct identifiers protected | quasi-identifiers leaked | words kept |
+| --- | --- | --- | --- | --- |
+| anglo | 12 | 100% | 30% | 82% |
+| chinese | 25 | 95% | 27% | 84% |
+| french | 56 | 100% | 37% | 100% |
+| indian | 30 | 94% | 28% | 87% |
+| indonesian | 51 | 100% | 29% | 100% |
+| malay | 26 | 98% | 25% | 85% |
