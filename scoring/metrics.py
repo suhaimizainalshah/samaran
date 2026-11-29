@@ -28,7 +28,8 @@ def quasi_leaked(identifier: str, text: str) -> bool:
 
 
 def retention(original: str, anonymised: str, identifiers) -> float:
-    words = lambda t: set(re.findall(r"[a-zA-Z]{4,}", t.lower()))
+    # [^\W\d_] matches Unicode letters, so words with accents (sécurité, être, résumé) count the same as plain ones.
+    words = lambda t: set(re.findall(r"[^\W\d_]{4,}", t.lower()))
     planted = set()
     for i in identifiers:
         planted |= words(i)

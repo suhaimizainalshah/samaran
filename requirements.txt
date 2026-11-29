@@ -4,4 +4,5 @@ presidio-anonymizer>=2.2
 inspect-ai>=0.3
 pytest>=8
 # Then install a spaCy English model for Presidio:  python -m spacy download en_core_web_sm
+# For the French stories (see results/french-baselines.md):  python -m spacy download fr_core_news_sm
 # Optional, to compare:                              python -m spacy download xx_ent_wiki_sm   (multilingual; use SPACY_MODEL=xx_ent_wiki_sm)

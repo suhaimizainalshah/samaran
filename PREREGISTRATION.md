@@ -27,4 +27,9 @@ direct identifiers in English and 93% in Malay. Because the thresholds for H1 an
 must be **confirmed on the held-back seed 11** before being claimed. H2 and H4 involve models, which had not been run.
 
 ## Changes after registration
-(None yet.)
+- **29 November 2026 — French stories added (exploratory).** The dataset now includes French stories (France is one of four
+  countries; seed 7 has 56 French stories of 200), because SHEworks will roll out in French first. French results are
+  reported separately in `results/french-baselines.md` and are **not** covered by H1–H3, which were written for the Southeast
+  Asian languages. The French Presidio uses `fr_core_news_sm` (`anonymisers/presidio_french.py`). The retention scorer's word
+  regex was made Unicode-aware so French words with accents count correctly; this changes retention numbers slightly for all
+  languages versus the version in force when the preregistration was written.
