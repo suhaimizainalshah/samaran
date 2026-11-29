@@ -1,0 +1,19 @@
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt && python -m spacy download en_core_web_sm
+      - run: python -m pytest -q tests
+      # the baselines need no AI model, so they can run on every change
+      - run: python scripts/make_stories.py --n 200 --seed 7 && python scripts/run_baselines.py

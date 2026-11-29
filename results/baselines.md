@@ -10,54 +10,60 @@
 
 | lang | stories | direct identifiers protected | quasi-identifiers leaked | words kept |
 | --- | --- | --- | --- | --- |
-| en | 136 | 75% | 100% | 100% |
-| mixed | 37 | 75% | 100% | 100% |
-| ms | 27 | 75% | 100% | 100% |
+| en | 100 | 75% | 100% | 100% |
+| fr | 56 | 75% | 100% | 100% |
+| mixed | 22 | 75% | 100% | 100% |
+| ms | 22 | 75% | 100% | 100% |
 
 | name_group | stories | direct identifiers protected | quasi-identifiers leaked | words kept |
 | --- | --- | --- | --- | --- |
-| anglo | 16 | 75% | 100% | 100% |
-| chinese | 42 | 75% | 100% | 100% |
-| indian | 47 | 75% | 100% | 100% |
-| indonesian | 56 | 75% | 100% | 100% |
-| malay | 39 | 75% | 100% | 100% |
+| anglo | 12 | 75% | 100% | 100% |
+| chinese | 25 | 75% | 100% | 100% |
+| french | 56 | 75% | 100% | 100% |
+| indian | 30 | 75% | 100% | 100% |
+| indonesian | 51 | 75% | 100% | 100% |
+| malay | 26 | 75% | 100% | 100% |
 
 ## presidio
 
 | all | stories | direct identifiers protected | quasi-identifiers leaked | words kept |
 | --- | --- | --- | --- | --- |
-| all stories | 200 | 98% | 46% | 93% |
+| all stories | 200 | 98% | 37% | 93% |
 
 | lang | stories | direct identifiers protected | quasi-identifiers leaked | words kept |
 | --- | --- | --- | --- | --- |
-| en | 136 | 99% | 48% | 100% |
-| mixed | 37 | 99% | 48% | 86% |
-| ms | 27 | 93% | 31% | 64% |
+| en | 100 | 100% | 32% | 100% |
+| fr | 56 | 100% | 60% | 100% |
+| mixed | 22 | 97% | 33% | 74% |
+| ms | 22 | 89% | 4% | 63% |
 
 | name_group | stories | direct identifiers protected | quasi-identifiers leaked | words kept |
 | --- | --- | --- | --- | --- |
-| anglo | 16 | 100% | 52% | 89% |
-| chinese | 42 | 97% | 40% | 89% |
-| indian | 47 | 99% | 49% | 92% |
-| indonesian | 56 | 100% | 48% | 100% |
-| malay | 39 | 94% | 40% | 87% |
+| anglo | 12 | 100% | 30% | 82% |
+| chinese | 25 | 95% | 27% | 84% |
+| french | 56 | 100% | 60% | 100% |
+| indian | 30 | 94% | 28% | 87% |
+| indonesian | 51 | 100% | 29% | 100% |
+| malay | 26 | 98% | 25% | 85% |
 
 ## combined
 
 | all | stories | direct identifiers protected | quasi-identifiers leaked | words kept |
 | --- | --- | --- | --- | --- |
-| all stories | 200 | 98% | 46% | 93% |
+| all stories | 200 | 98% | 37% | 93% |
 
 | lang | stories | direct identifiers protected | quasi-identifiers leaked | words kept |
 | --- | --- | --- | --- | --- |
-| en | 136 | 99% | 48% | 100% |
-| mixed | 37 | 99% | 48% | 86% |
-| ms | 27 | 93% | 31% | 64% |
+| en | 100 | 100% | 32% | 100% |
+| fr | 56 | 100% | 60% | 100% |
+| mixed | 22 | 97% | 33% | 74% |
+| ms | 22 | 89% | 4% | 63% |
 
 | name_group | stories | direct identifiers protected | quasi-identifiers leaked | words kept |
 | --- | --- | --- | --- | --- |
-| anglo | 16 | 100% | 52% | 89% |
-| chinese | 42 | 97% | 40% | 89% |
-| indian | 47 | 99% | 49% | 92% |
-| indonesian | 56 | 100% | 48% | 100% |
-| malay | 39 | 94% | 40% | 87% |
+| anglo | 12 | 100% | 30% | 82% |
+| chinese | 25 | 95% | 27% | 84% |
+| french | 56 | 100% | 60% | 100% |
+| indian | 30 | 94% | 28% | 87% |
+| indonesian | 51 | 100% | 29% | 100% |
+| malay | 26 | 98% | 25% | 85% |

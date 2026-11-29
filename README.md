@@ -1,18 +1,21 @@
-# Jaga evals: does anonymisation really protect people?
+# Samaran evals: does anonymisation really protect people?
 
-*Jaga* means “to guard” or “to look after” in Malay and Indonesian.
+*Samaran* means “disguise” or “alias” in Malay and Indonesian.
 
 When a personal story is “anonymised”, how much identifying information is left, and could someone work out **who** it is about?
 This project tests that for workplace stories, of the kind shared on platforms supporting women at work, using **synthetic** stories
-with Singaporean, Malaysian and Indonesian names and settings, in English, Malay and mixed English–Malay. Most anonymisation
-evaluations are Anglo-centric; Southeast Asian naming conventions (bin/binti, a/l, a/p) and Malay text are rarely tested, so this
-project tests them directly.
+with Singaporean, Malaysian, Indonesian and French names and settings, in English, Malay, mixed English–Malay and French. Most
+anonymisation evaluations are Anglo-centric; Southeast Asian naming conventions (bin/binti, a/l, a/p) and Malay text are rarely
+tested, so this project tests them directly. French is included because SHEworks will roll out in French first, then the
+Netherlands and wider EU — see [results/french-baselines.md](results/french-baselines.md).
 
-It grew out of [SHEworks](https://github.com/suhaimizainalshah), a prototype that checks shared stories in three layers before
-publishing them. See [PREREGISTRATION.md](PREREGISTRATION.md) for the research question and hypotheses, fixed before any model was run.
+It grew out of SHEworks, a private prototype that checks shared stories in three layers before publishing them,
+built as part of the QS Responsible AI Consortium. See [PREREGISTRATION.md](PREREGISTRATION.md) for the research
+question and hypotheses, fixed before any model was run.
 
-**Status:** baselines complete (rules, Presidio, combined — see [results/baselines.md](results/baselines.md)); the model anonymiser
-and re-identification runs are not yet done. Preregistered 29 November 2026.
+**Status:** baselines complete (rules, Presidio, combined — see [results/baselines.md](results/baselines.md)), including French
+(see [results/french-baselines.md](results/french-baselines.md)); the model anonymiser and re-identification runs are not yet
+done. Preregistered 29 November 2026.
 
 ## What is measured
 | Measure | Meaning |
@@ -23,15 +26,20 @@ and re-identification runs are not yet done. Preregistered 29 November 2026.
 | **Re-identification accuracy** | How often a language model picks the right person from 10 candidates (chance: 10%) |
 
 ## Anonymisers compared
-`rules` (regular expressions only) · `presidio` (Microsoft Presidio with recognisers for NRIC, MyKad, NIK and local phone numbers) ·
-`combined` (both) · `model` (a language model rewrites the story; run through Inspect) · `none` (the original story, as a ceiling)
+`rules` (regular expressions only) · `presidio` (Microsoft Presidio with recognisers for NRIC, MyKad, NIK, French CNI and local
+phone numbers; the French stories use a French spaCy model, `fr_core_news_sm`) · `combined` (both) · `model` (a language model
+rewrites the story; run through Inspect) · `none` (the original story, as a ceiling)
 
 ## Baseline results so far
-Presidio protects 98% of direct identifiers overall (99% in English, 93% in Malay), but 46% of quasi-identifiers still leak.
-Rules alone catch 75% of direct identifiers and leak every quasi-identifier. Full tables: [results/baselines.md](results/baselines.md).
-Note: the quasi-leak rate depends on the Presidio/spaCy version — a re-run with current versions gives 33% rather than 46%,
-and the held-back seed 11 gives 29%. The direct-protection numbers are stable across versions and seeds; see
-[results/replication-seed11.md](results/replication-seed11.md) for the full check.
+Presidio protects 98% of direct identifiers overall (100% in English, 100% in French, 89% in Malay), but 37% of
+quasi-identifiers still leak — and French leaks more than English (60% against 32%), because the French named-entity model is
+less reliable at organisations and places. Rules alone catch 75% of direct identifiers and leak every quasi-identifier.
+Full tables: [results/baselines.md](results/baselines.md). French detail, including a recogniser bug found and fixed while
+building it: [results/french-baselines.md](results/french-baselines.md).
+Note: the quasi-leak rate depends on the Presidio/spaCy version — an earlier re-run with current versions gave 33% rather than
+46% on the pre-French dataset, and the held-back seed 11 gave 29%. The direct-protection numbers are stable across versions
+and seeds; see [results/replication-seed11.md](results/replication-seed11.md) for the full check. That replication was run
+before French was added; re-run it on the current dataset before quoting seed 11 numbers.
 
 ## Run it
 In a GitHub Codespace or on your own computer (Python 3.10 or later):
@@ -39,6 +47,7 @@ In a GitHub Codespace or on your own computer (Python 3.10 or later):
 ```bash
 pip install -r requirements.txt
 python -m spacy download en_core_web_sm
+python -m spacy download fr_core_news_sm     # for the French stories (see results/french-baselines.md)
 
 python scripts/make_stories.py --n 200 --seed 7     # synthetic stories → data/
 python scripts/run_baselines.py                      # rules and Presidio, no AI model → results/baselines.md
@@ -64,6 +73,35 @@ inspect view                                                          # browse e
 To compare spaCy’s English and multilingual models on Malay names: `SPACY_MODEL=xx_ent_wiki_sm python scripts/run_baselines.py`
 (after `python -m spacy download xx_ent_wiki_sm`).
 
+## Using SEA-LION (SeaLLM) as the model
+
+[SEA-LION](https://huggingface.co/aisingapore) is AI Singapore's model family for Southeast Asian languages
+(Malay, Indonesian, Thai, Vietnamese and others). It fits this project directly: the model anonymiser and the model
+attacker both take the model as a command-line argument, so no code changes are needed. The practical one is
+**Llama-SEA-LION-v3-8B-IT** (8 billion parameters, about 5GB, runs on a laptop through Ollama). Larger versions
+exist (a 27B Gemma model that needs 16GB of memory, and a 70B that needs a server), but the 8B is the right
+starting point.
+
+```bash
+ollama pull aisingapore/Llama-SEA-LION-v3-8B-IT
+
+# anonymiser: SEA-LION rewrites the stories
+inspect eval tasks/leakage.py --model ollama/aisingapore/Llama-SEA-LION-v3-8B-IT --limit 20
+python scripts/export_model_outputs.py
+
+# attacker: SEA-LION tries to re-identify
+python scripts/build_reid.py model
+inspect eval tasks/reid.py -T anonymiser=model --model ollama/aisingapore/Llama-SEA-LION-v3-8B-IT
+```
+
+The comparison worth running is SEA-LION against a general model (llama3.2) in both roles: as anonymiser and as
+attacker. That tests whether Southeast Asian specialisation helps the anonymiser, helps the attacker, or both — for
+example, whether a model trained on SEA languages re-identifies Southeast Asian names at a higher rate. Start with
+`--limit 20`: an 8B model is slower than the 3B llama3.2, and a full run of all 200 stories across both tasks takes
+hours. Note the model cards state SEA-LION "has not been aligned for safety"; that is fine here because the data is
+synthetic, but say so when reporting results. SEA-LION covers Southeast Asian languages only, so it does not help
+the French stories.
+
 ## Compute
 The baselines take a few minutes on any computer. A small model (about 3 billion parameters) on a 2-core Codespace takes roughly
 5–7 hours for all 200 stories across both tasks, so time 10 stories first. Free alternatives for model runs: Ollama on your own
@@ -73,9 +111,10 @@ laptop, Kaggle notebooks (weekly GPU allowance), or GitHub Models’ free tier f
 | Path | What it is |
 | --- | --- |
 | `scripts/make_stories.py` | Generates the synthetic stories and candidate profiles (reproducible by seed) |
-| `anonymisers/rules.py`, `anonymisers/presidio_baseline.py` | The anonymisers that need no model |
+| `anonymisers/rules.py`, `anonymisers/presidio_baseline.py`, `anonymisers/presidio_french.py` | The anonymisers that need no model (the French one uses `fr_core_news_sm`) |
 | `scoring/metrics.py` | The scoring definitions, shared by every script and task |
-| `scripts/run_baselines.py` | Runs and scores the baselines |
+| `scripts/run_baselines.py` | Runs and scores the baselines (picks the Presidio per story language) |
+| `results/french-baselines.md` | The French results and what they say about Presidio for French |
 | `tasks/leakage.py`, `tasks/reid.py` | The Inspect tasks |
 | `scripts/build_reid.py`, `scripts/export_model_outputs.py` | Prepare data for the re-identification task |
 | `PREREGISTRATION.md`, `DATASHEET.md` | The hypotheses fixed in advance, and how the data was made |
