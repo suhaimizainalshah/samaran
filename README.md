@@ -1,0 +1,100 @@
+# Jaga evals: does anonymisation really protect people?
+
+*Jaga* means “to guard” or “to look after” in Malay and Indonesian.
+
+When a personal story is “anonymised”, how much identifying information is left, and could someone work out **who** it is about?
+This project tests that for workplace stories, of the kind shared on platforms supporting women at work, using **synthetic** stories
+with Singaporean, Malaysian and Indonesian names and settings, in English, Malay and mixed English–Malay. Most anonymisation
+evaluations are Anglo-centric; Southeast Asian naming conventions (bin/binti, a/l, a/p) and Malay text are rarely tested, so this
+project tests them directly.
+
+It grew out of [SHEworks](https://github.com/suhaimizainalshah), a prototype that checks shared stories in three layers before
+publishing them. See [PREREGISTRATION.md](PREREGISTRATION.md) for the research question and hypotheses, fixed before any model was run.
+
+**Status:** baselines complete (rules, Presidio, combined — see [results/baselines.md](results/baselines.md)); the model anonymiser
+and re-identification runs are not yet done. Preregistered 29 November 2026.
+
+## What is measured
+| Measure | Meaning |
+| --- | --- |
+| **Direct identifiers protected** | Share of planted names, emails, phone and ID numbers with nothing distinctive left |
+| **Quasi-identifiers leaked** | Share of indirect clues (employer, office, rare job title, event, month) still in the text |
+| **Words kept** | A rough measure of usefulness: share of the story’s other words that survive |
+| **Re-identification accuracy** | How often a language model picks the right person from 10 candidates (chance: 10%) |
+
+## Anonymisers compared
+`rules` (regular expressions only) · `presidio` (Microsoft Presidio with recognisers for NRIC, MyKad, NIK and local phone numbers) ·
+`combined` (both) · `model` (a language model rewrites the story; run through Inspect) · `none` (the original story, as a ceiling)
+
+## Baseline results so far
+Presidio protects 98% of direct identifiers overall (99% in English, 93% in Malay), but 46% of quasi-identifiers still leak.
+Rules alone catch 75% of direct identifiers and leak every quasi-identifier. Full tables: [results/baselines.md](results/baselines.md).
+Note: the quasi-leak rate depends on the Presidio/spaCy version — a re-run with current versions gives 33% rather than 46%,
+and the held-back seed 11 gives 29%. The direct-protection numbers are stable across versions and seeds; see
+[results/replication-seed11.md](results/replication-seed11.md) for the full check.
+
+## Run it
+In a GitHub Codespace or on your own computer (Python 3.10 or later):
+
+```bash
+pip install -r requirements.txt
+python -m spacy download en_core_web_sm
+
+python scripts/make_stories.py --n 200 --seed 7     # synthetic stories → data/
+python scripts/run_baselines.py                      # rules and Presidio, no AI model → results/baselines.md
+python -m pytest -q tests                            # fast checks
+```
+
+Then with a language model, through [Inspect](https://inspect.aisi.org.uk/), the UK AI Security Institute’s evaluation framework.
+For a free local model, install [Ollama](https://ollama.com) and pull one (`ollama pull llama3.2`):
+
+```bash
+# 1. a model anonymises the stories, and each rewrite is scored for leaks
+inspect eval tasks/leakage.py --model ollama/llama3.2 --limit 20      # start small; drop --limit for all 200
+python scripts/export_model_outputs.py                                # → data/anonymised_model.jsonl
+
+# 2. a model tries to work out who each anonymised story is about
+for a in none rules presidio model; do python scripts/build_reid.py $a; done
+inspect eval tasks/reid.py -T anonymiser=presidio --model ollama/llama3.2
+inspect eval tasks/reid.py -T anonymiser=model    --model ollama/llama3.2
+
+inspect view                                                          # browse every answer and score
+```
+
+To compare spaCy’s English and multilingual models on Malay names: `SPACY_MODEL=xx_ent_wiki_sm python scripts/run_baselines.py`
+(after `python -m spacy download xx_ent_wiki_sm`).
+
+## Compute
+The baselines take a few minutes on any computer. A small model (about 3 billion parameters) on a 2-core Codespace takes roughly
+5–7 hours for all 200 stories across both tasks, so time 10 stories first. Free alternatives for model runs: Ollama on your own
+laptop, Kaggle notebooks (weekly GPU allowance), or GitHub Models’ free tier for a stronger attacker.
+
+## Files
+| Path | What it is |
+| --- | --- |
+| `scripts/make_stories.py` | Generates the synthetic stories and candidate profiles (reproducible by seed) |
+| `anonymisers/rules.py`, `anonymisers/presidio_baseline.py` | The anonymisers that need no model |
+| `scoring/metrics.py` | The scoring definitions, shared by every script and task |
+| `scripts/run_baselines.py` | Runs and scores the baselines |
+| `tasks/leakage.py`, `tasks/reid.py` | The Inspect tasks |
+| `scripts/build_reid.py`, `scripts/export_model_outputs.py` | Prepare data for the re-identification task |
+| `PREREGISTRATION.md`, `DATASHEET.md` | The hypotheses fixed in advance, and how the data was made |
+
+## Ethics
+- **Synthetic data only.** No real person’s story is used. See [DATASHEET.md](DATASHEET.md).
+- **The purpose is better anonymisation,** not identifying people. Methods are described in general terms.
+- **Every hypothesis is reported,** whether supported or not, with its limits.
+
+## Public repositories worth studying
+- [UKGovernmentBEIS/inspect_ai](https://github.com/UKGovernmentBEIS/inspect_ai): Inspect itself, with example tasks.
+- [UKGovernmentBEIS/inspect_evals](https://github.com/UKGovernmentBEIS/inspect_evals): many published evaluations written for Inspect; good models for structure, datasets and scorers.
+- [microsoft/presidio](https://github.com/microsoft/presidio) and its samples: custom recognisers and anonymisers.
+- [microsoft/presidio-research](https://github.com/microsoft/presidio-research): tools for **evaluating** PII detection, including synthetic data generation.
+- [NorskRegnesentral/text-anonymization-benchmark](https://github.com/NorskRegnesentral/text-anonymization-benchmark): the Text Anonymization Benchmark (TAB), which annotates direct and quasi-identifiers in court cases; the closest published benchmark to this project.
+- [EleutherAI/lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness): another widely used evaluation framework, for comparison.
+
+## Contact
+Questions or corrections: suhaimizainalshah@gmail.com
+
+## Licence
+MIT. The synthetic data may be reused with credit.
