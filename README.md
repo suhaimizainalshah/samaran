@@ -157,6 +157,14 @@ laptop, Kaggle notebooks (weekly GPU allowance), or GitHub Models’ free tier f
 - [NorskRegnesentral/text-anonymization-benchmark](https://github.com/NorskRegnesentral/text-anonymization-benchmark): the Text Anonymization Benchmark (TAB), which annotates direct and quasi-identifiers in court cases; the closest published benchmark to this project.
 - [EleutherAI/lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness): another widely used evaluation framework, for comparison.
 
+## Credits
+- [Inspect](https://inspect.aisi.org.uk/) — the UK AI Security Institute's evaluation framework; the model anonymiser
+  and the re-identification runs are Inspect tasks (`tasks/leakage.py`, `tasks/reid.py`).
+- [Microsoft Presidio](https://github.com/microsoft/presidio) — the PII detection and anonymisation library behind the
+  `presidio` and `combined` anonymisers (version 2.2.366, pinned in `requirements.txt`).
+- [spaCy](https://spacy.io/) — the language models Presidio uses to find names, places and dates (`en_core_web_sm`,
+  `fr_core_news_sm`).
+
 ## Contact
 Questions or corrections: suhaimizainalshah@gmail.com
 
