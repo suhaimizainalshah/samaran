@@ -1,5 +1,7 @@
 # Samaran evals: does anonymisation really protect people?
 
+<img src="assets/logo.svg" alt="Samaran logo: a cream fingerprint cut by a bar, with one gold ridge still running through it, on rust brown" width="96" height="96">
+
 *Samaran* means “disguise” or “alias” in Malay and Indonesian.
 
 When a personal story is “anonymised”, how much identifying information is left, and could someone work out **who** it is about?
