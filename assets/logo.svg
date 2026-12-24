@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Samaran">
+  <rect width="512" height="512" rx="112" fill="#7a3a1e"/>
+  <g fill="none" stroke-width="40">
+    <path d="M180 420V252a76 76 0 0 1 152 0V420M104 420V252a152 152 0 0 1 304 0V420M256 216V420" stroke="#f5efe0"/>
+    <path d="M60 308H452" stroke="#7a3a1e" stroke-width="76"/>
+    <path d="M256 270V346" stroke="#d9a441"/>
+  </g>
+</svg>
